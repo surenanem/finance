@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 
 // ---- SWP maths -------------------------------------------------------------
@@ -58,9 +58,65 @@ const inr = new Intl.NumberFormat('en-IN', {
 
 const formatINR = (n) => inr.format(Math.round(n))
 
+// Convert a number to words using the Indian numbering system
+// (thousand / lakh / crore).
+const ONES = [
+  '', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+  'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen',
+  'Seventeen', 'Eighteen', 'Nineteen',
+]
+const TENS = [
+  '', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty',
+  'Ninety',
+]
+
+function twoDigitsToWords(n) {
+  if (n < 20) return ONES[n]
+  const t = Math.floor(n / 10)
+  const o = n % 10
+  return TENS[t] + (o ? ' ' + ONES[o] : '')
+}
+
+function numberToIndianWords(num) {
+  num = Math.round(num)
+  if (num === 0) return 'Zero'
+
+  const crore = Math.floor(num / 10000000)
+  num %= 10000000
+  const lakh = Math.floor(num / 100000)
+  num %= 100000
+  const thousand = Math.floor(num / 1000)
+  num %= 1000
+  const hundred = Math.floor(num / 100)
+  const rest = num % 100
+
+  const parts = []
+  if (crore) parts.push(`${numberToIndianWords(crore)} Crore`)
+  if (lakh) parts.push(`${twoDigitsToWords(lakh)} Lakh`)
+  if (thousand) parts.push(`${twoDigitsToWords(thousand)} Thousand`)
+  if (hundred) parts.push(`${ONES[hundred]} Hundred`)
+  if (rest) parts.push(twoDigitsToWords(rest))
+  return parts.join(' ')
+}
+
+// Words shown for each field once editing settles.
+const rupeesInWords = (n) => `${numberToIndianWords(n)} Rupees`
+
+// Debounce a value so downstream UI only reacts once the user pauses.
+function useDebounced(value, delay = 500) {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(id)
+  }, [value, delay])
+  return debounced
+}
+
 // ---- Reusable input row ----------------------------------------------------
-function InputRow({ label, value, onChange, min, max, step, suffix, format }) {
+function InputRow({ label, value, onChange, min, max, step, suffix, format, inWords }) {
   const pct = ((value - min) / (max - min)) * 100
+  // Only reveal the "in words" line after the user finishes typing/dragging.
+  const settled = useDebounced(value)
   return (
     <div className="field">
       <div className="field-head">
@@ -87,6 +143,7 @@ function InputRow({ label, value, onChange, min, max, step, suffix, format }) {
         onChange={(e) => onChange(Number(e.target.value))}
         style={{ '--pct': `${pct}%` }}
       />
+      {inWords && <div className="field-words">{inWords(settled)}</div>}
       {format && (
         <div className="field-hint">
           {format(min)} <span>—</span> {format(max)}
@@ -165,10 +222,11 @@ function App() {
             value={totalInvestment}
             onChange={setTotalInvestment}
             min={10000}
-            max={10000000}
+            max={90000000}
             step={10000}
             suffix="₹"
             format={formatINR}
+            inWords={rupeesInWords}
           />
           <InputRow
             label="Withdrawal per month"
@@ -179,6 +237,7 @@ function App() {
             step={500}
             suffix="₹"
             format={formatINR}
+            inWords={rupeesInWords}
           />
           <InputRow
             label="Expected return rate (p.a.)"
@@ -189,6 +248,7 @@ function App() {
             step={0.1}
             suffix="%"
             format={(n) => `${n}%`}
+            inWords={(n) => `${n} percent per annum`}
           />
           <InputRow
             label="Time period"
@@ -199,6 +259,7 @@ function App() {
             step={1}
             suffix="Yr"
             format={(n) => `${n} Yr`}
+            inWords={(n) => `${numberToIndianWords(n)} ${n === 1 ? 'Year' : 'Years'}`}
           />
         </section>
 
