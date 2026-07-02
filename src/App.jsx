@@ -114,9 +114,29 @@ function useDebounced(value, delay = 500) {
 
 // ---- Reusable input row ----------------------------------------------------
 function InputRow({ label, value, onChange, min, max, step, suffix, format, inWords }) {
-  const pct = ((value - min) / (max - min)) * 100
+  const pct = (clamp(value, min, max) - min) / (max - min) * 100
   // Only reveal the "in words" line after the user finishes typing/dragging.
   const settled = useDebounced(value)
+
+  // While focused the text field shows its own free-text draft, so the user can
+  // clear it, type intermediate values, or exceed the range mid-edit. When not
+  // focused it just mirrors the (already-clamped) value. It's clamped back into
+  // range only when editing finishes (blur / Enter).
+  const [draft, setDraft] = useState('')
+  const [focused, setFocused] = useState(false)
+  const shown = focused ? draft : String(value)
+
+  const handleText = (e) => {
+    const raw = e.target.value
+    setDraft(raw)
+    const n = Number(raw)
+    if (raw.trim() !== '' && Number.isFinite(n)) onChange(n)
+  }
+  const commit = () => {
+    onChange(clamp(Number(draft), min, max))
+    setFocused(false)
+  }
+
   return (
     <div className="field">
       <div className="field-head">
@@ -124,11 +144,17 @@ function InputRow({ label, value, onChange, min, max, step, suffix, format, inWo
         <div className="field-value">
           <input
             type="number"
-            value={value}
+            value={shown}
             min={min}
             max={max}
             step={step}
-            onChange={(e) => onChange(clamp(Number(e.target.value), min, max))}
+            onFocus={() => {
+              setDraft(String(value))
+              setFocused(true)
+            }}
+            onChange={handleText}
+            onBlur={commit}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           />
           {suffix && <span className="suffix">{suffix}</span>}
         </div>
