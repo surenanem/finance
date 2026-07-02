@@ -68,33 +68,24 @@ export default function SipCalculator() {
             label="Monthly investment"
             value={monthlyInvestment}
             onChange={setMonthlyInvestment}
-            min={500}
-            max={1000000}
             step={500}
             suffix="₹"
-            format={formatINR}
             inWords={rupeesInWords}
           />
           <InputRow
             label="Expected return rate (p.a.)"
             value={annualReturn}
             onChange={setAnnualReturn}
-            min={1}
-            max={30}
             step={0.1}
             suffix="%"
-            format={(n) => `${n}%`}
             inWords={(n) => `${n} percent per annum`}
           />
           <InputRow
             label="Time period"
             value={years}
             onChange={setYears}
-            min={1}
-            max={40}
             step={1}
             suffix="Yr"
-            format={(n) => `${n} Yr`}
             inWords={yearsInWords}
           />
         </section>

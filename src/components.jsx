@@ -1,15 +1,14 @@
 import { useState } from 'react'
-import { clamp, useDebounced } from './format'
+import { useDebounced } from './format'
 
 // ---- Reusable input row ----------------------------------------------------
-export function InputRow({ label, value, onChange, min, max, step, suffix, format, inWords }) {
+export function InputRow({ label, value, onChange, step, suffix, inWords }) {
   // Only reveal the "in words" line after the user finishes typing/dragging.
   const settled = useDebounced(value)
 
   // While focused the text field shows its own free-text draft, so the user can
-  // clear it, type intermediate values, or exceed the range mid-edit. When not
-  // focused it just mirrors the (already-clamped) value. It's clamped back into
-  // range only when editing finishes (blur / Enter).
+  // clear it or type intermediate values. When not focused it just mirrors the
+  // current value.
   const [draft, setDraft] = useState('')
   const [focused, setFocused] = useState(false)
   const shown = focused ? draft : String(value)
@@ -21,7 +20,7 @@ export function InputRow({ label, value, onChange, min, max, step, suffix, forma
     if (raw.trim() !== '' && Number.isFinite(n)) onChange(n)
   }
   const commit = () => {
-    onChange(clamp(Number(draft), min, max))
+    onChange(Number(draft))
     setFocused(false)
   }
 
@@ -33,8 +32,6 @@ export function InputRow({ label, value, onChange, min, max, step, suffix, forma
           <input
             type="number"
             value={shown}
-            min={min}
-            max={max}
             step={step}
             onFocus={() => {
               setDraft(String(value))
@@ -48,11 +45,6 @@ export function InputRow({ label, value, onChange, min, max, step, suffix, forma
         </div>
       </div>
       {inWords && <div className="field-words">{inWords(settled)}</div>}
-      {format && (
-        <div className="field-hint">
-          {format(min)} <span>—</span> {format(max)}
-        </div>
-      )}
     </div>
   )
 }

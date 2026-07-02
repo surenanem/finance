@@ -145,18 +145,6 @@
   text-transform: capitalize;
 }
 
-.field-hint {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 6px;
-}
-
-.field-hint span {
-  opacity: 0.5;
-}
-
 /* ---- Results ---- */
 .results {
   display: flex;
