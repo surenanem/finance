@@ -3,7 +3,6 @@ import { clamp, useDebounced } from './format'
 
 // ---- Reusable input row ----------------------------------------------------
 export function InputRow({ label, value, onChange, min, max, step, suffix, format, inWords }) {
-  const pct = (clamp(value, min, max) - min) / (max - min) * 100
   // Only reveal the "in words" line after the user finishes typing/dragging.
   const settled = useDebounced(value)
 
@@ -48,16 +47,6 @@ export function InputRow({ label, value, onChange, min, max, step, suffix, forma
           {suffix && <span className="suffix">{suffix}</span>}
         </div>
       </div>
-      <input
-        className="slider"
-        type="range"
-        value={value}
-        min={min}
-        max={max}
-        step={step}
-        onChange={(e) => onChange(Number(e.target.value))}
-        style={{ '--pct': `${pct}%` }}
-      />
       {inWords && <div className="field-words">{inWords(settled)}</div>}
       {format && (
         <div className="field-hint">
