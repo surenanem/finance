@@ -68,10 +68,10 @@ function computeSwp({
 }
 
 export default function SwpCalculator() {
-  const [totalInvestment, setTotalInvestment] = useState(500000)
-  const [monthlyWithdrawal, setMonthlyWithdrawal] = useState(10000)
-  const [annualReturn, setAnnualReturn] = useState(8)
-  const [inflationRate, setInflationRate] = useState(6)
+  const [totalInvestment, setTotalInvestment] = useState(10000000)
+  const [monthlyWithdrawal, setMonthlyWithdrawal] = useState(100000)
+  const [annualReturn, setAnnualReturn] = useState(13)
+  const [inflationRate, setInflationRate] = useState(4)
   const [years, setYears] = useState(5)
 
   const result = useMemo(
