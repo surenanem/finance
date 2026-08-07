@@ -10,34 +10,51 @@ import { formatINR, rupeesInWords, yearsInWords } from './format'
 //
 //   balanceₙ = balanceₙ₋₁ × (1 + r) − withdrawal
 //
-// where r = annualReturn / 12. We simulate month by month so we can also
-// report how much was actually withdrawn if the corpus runs out early.
-function computeSwp({ totalInvestment, monthlyWithdrawal, annualReturn, years }) {
+// where r = annualReturn / 12. To keep purchasing power roughly constant, the
+// withdrawal itself is stepped up once a year by the inflation rate. We
+// simulate month by month so we can also report how much was actually
+// withdrawn if the corpus runs out early.
+function computeSwp({
+  totalInvestment,
+  monthlyWithdrawal,
+  annualReturn,
+  inflationRate,
+  years,
+}) {
   const months = Math.round(years * 12)
   const r = annualReturn / 100 / 12
 
   let balance = totalInvestment
   let totalWithdrawn = 0
+  let withdrawal = monthlyWithdrawal
+  let monthsCompleted = months
   const timeline = []
 
   for (let m = 1; m <= months; m++) {
+    // Step up the withdrawal amount at the start of every year after the first.
+    if (m > 1 && (m - 1) % 12 === 0) {
+      withdrawal *= 1 + inflationRate / 100
+    }
+
     balance = balance * (1 + r)
 
-    // Withdraw the fixed amount, but never more than what's left.
-    const withdrawal = Math.min(monthlyWithdrawal, Math.max(balance, 0))
-    balance -= withdrawal
-    totalWithdrawn += withdrawal
+    // Withdraw the (inflation-adjusted) amount, but never more than what's left.
+    const actualWithdrawal = Math.min(withdrawal, Math.max(balance, 0))
+    balance -= actualWithdrawal
+    totalWithdrawn += actualWithdrawal
 
     if (m % 12 === 0 || m === months) {
       timeline.push({
         year: Math.ceil(m / 12),
         balance: Math.max(balance, 0),
         withdrawnSoFar: totalWithdrawn,
+        monthlyWithdrawal: withdrawal,
       })
     }
 
     if (balance <= 0) {
       balance = 0
+      monthsCompleted = m
       break
     }
   }
@@ -46,7 +63,7 @@ function computeSwp({ totalInvestment, monthlyWithdrawal, annualReturn, years })
     finalValue: Math.max(balance, 0),
     totalWithdrawn,
     timeline,
-    depleted: balance <= 0 && totalWithdrawn < monthlyWithdrawal * months,
+    depleted: balance <= 0 && monthsCompleted < months,
   }
 }
 
@@ -54,12 +71,19 @@ export default function SwpCalculator() {
   const [totalInvestment, setTotalInvestment] = useState(500000)
   const [monthlyWithdrawal, setMonthlyWithdrawal] = useState(10000)
   const [annualReturn, setAnnualReturn] = useState(8)
+  const [inflationRate, setInflationRate] = useState(6)
   const [years, setYears] = useState(5)
 
   const result = useMemo(
     () =>
-      computeSwp({ totalInvestment, monthlyWithdrawal, annualReturn, years }),
-    [totalInvestment, monthlyWithdrawal, annualReturn, years],
+      computeSwp({
+        totalInvestment,
+        monthlyWithdrawal,
+        annualReturn,
+        inflationRate,
+        years,
+      }),
+    [totalInvestment, monthlyWithdrawal, annualReturn, inflationRate, years],
   )
 
   return (
@@ -94,6 +118,14 @@ export default function SwpCalculator() {
             label="Expected return rate (p.a.)"
             value={annualReturn}
             onChange={setAnnualReturn}
+            step={0.1}
+            suffix="%"
+            inWords={(n) => `${n} percent per annum`}
+          />
+          <InputRow
+            label="Inflation rate (p.a.)"
+            value={inflationRate}
+            onChange={setInflationRate}
             step={0.1}
             suffix="%"
             inWords={(n) => `${n} percent per annum`}
@@ -157,6 +189,7 @@ export default function SwpCalculator() {
               <thead>
                 <tr>
                   <th>Year</th>
+                  <th>Monthly withdrawal</th>
                   <th>Withdrawn so far</th>
                   <th>Balance</th>
                 </tr>
@@ -165,6 +198,7 @@ export default function SwpCalculator() {
                 {result.timeline.map((row) => (
                   <tr key={row.year}>
                     <td>{row.year}</td>
+                    <td>{formatINR(row.monthlyWithdrawal)}</td>
                     <td>{formatINR(row.withdrawnSoFar)}</td>
                     <td>{formatINR(row.balance)}</td>
                   </tr>
