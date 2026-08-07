@@ -55,9 +55,13 @@ export const rupeesInWords = (n) => `${numberToIndianWords(n)} Rupees`
 export const yearsInWords = (n) =>
   `${numberToIndianWords(n)} ${n === 1 ? 'Year' : 'Years'}`
 
+// Clamp a number into [min, max]. Either bound may be omitted, in which case
+// that side is unbounded. A non-numeric input falls back to min (or 0).
 export function clamp(n, min, max) {
-  if (Number.isNaN(n)) return min
-  return Math.min(Math.max(n, min), max)
+  if (Number.isNaN(n)) return min ?? 0
+  if (min != null) n = Math.max(n, min)
+  if (max != null) n = Math.min(n, max)
+  return n
 }
 
 // Debounce a value so downstream UI only reacts once the user pauses.
